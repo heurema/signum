@@ -101,6 +101,27 @@ class NextStepTest(unittest.TestCase):
         self.propose("engine", "decision", replaces=self.basis, summary="Use a different file.")
         self.assertIn("changed from", self.check("blocked")["reason"])
 
+    def test_blocked_delivery_identifies_only_replaced_decisions_and_their_sources(self):
+        steady = self.propose("region", "decision", summary="Keep the local region.")
+        self.permission = self.permit("report", replaces=self.permission,
+                                      depends_on=[{"topic": "region", "id": steady}])
+        self.start()
+        (self.project / "report.txt").write_text("one record")
+        self.report()
+        delivery_id = self.register()
+        self.assertNotIn("changed_decisions", self.check("awaiting_acceptance"))
+        new = self.propose("engine", "decision", replaces=self.basis, confirm=False,
+                           summary="Use a different file.", source="Revised proposal")
+        self.journal.confirm(new, owner_evidence="Owner reply accepting the revision")
+        self.propose("unrelated", "decision", summary="Separate decision")
+        blocked = self.check("blocked")
+        self.assertEqual(blocked["delivery"], delivery_id)
+        self.assertIn(self.basis, blocked["reason"])
+        current, = blocked["changed_decisions"]
+        self.assertEqual(current["id"], new)
+        self.assertEqual(current["source"], "Revised proposal")
+        self.assertEqual(current["owner_evidence"], "Owner reply accepting the revision")
+
     def test_current_prompt_is_conditional_and_unreviewed_changes_still_block(self):
         turn = self.add_receipt()
         with patch.dict(os.environ, {"CODEX_THREAD_ID": self.history.thread}):
