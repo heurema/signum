@@ -34,13 +34,6 @@ def link_id(topic, link):
     return delivery.version_id({"topic": topic, **link})
 
 
-def dependencies(permission):
-    refs = list(permission.get("depends_on", []))
-    if permission.get("basis") and permission["basis"] not in refs:
-        refs.append(permission["basis"])
-    return refs
-
-
 def topic_entries(journal, topic, kind):
     status = journal.status(topic)
     pending = [p for p in status["proposals"] if p["state"] != "conflict"]
@@ -59,7 +52,7 @@ def permission_issue(journal, permission, directory, core):
     confirmed, pending = topic_entries(journal, topic, "decision")
     if pending:
         return f"The linked task is waiting for the owner's decision on {topic}."
-    if not confirmed or {"topic": topic, "id": confirmed[0]["id"]} not in dependencies(permission):
+    if not confirmed or {"topic": topic, "id": confirmed[0]["id"]} not in next_step.dependencies(permission):
         return f"The permission needs the current linked decision on {topic}."
     return None
 
@@ -114,21 +107,21 @@ def inspect(project, directory, core, topic):
     permissions, proposals = topic_entries(journal, topic, "permission")
     if pending:
         return {**card, "result": "waiting_for_owner", "assignee": "owner", "question": link["question"],
-                "choices": [decision_info(journal, p["id"]) for p in pending]}
+                "choices": [next_step.decision_info(journal, p["id"]) for p in pending]}
     if not confirmed:
         return {**card, "result": "blocked", "reason": "The linked decision is missing or was withdrawn."}
     decision = confirmed[0]
-    card["decisions"] = [decision_info(journal, decision["id"])]
+    card["decisions"] = [next_step.decision_info(journal, decision["id"])]
     selected = {"topic": choice, "id": decision["id"]}
     if not permissions:
         if proposals:
-            if any(p["kind"] != "permission" or selected not in dependencies(p) for p in proposals):
+            if any(p["kind"] != "permission" or selected not in next_step.dependencies(p) for p in proposals):
                 return {**card, "result": "blocked", "reason": "Review the proposed contract and its decision dependency."}
             return {**card, "result": "unconfirmed", "assignee": "owner", "proposals": [p["id"] for p in proposals],
                     "reason": "Review the proposed permission before starting the change."}
         return {**card, "result": "needs_contract", "reason": "Prepare a scoped permission using the confirmed decision."}
     permission = permissions[0]
-    deps = dependencies(permission)
+    deps = next_step.dependencies(permission)
     if permission["kind"] != "permission" or selected not in deps:
         return {**card, "result": "blocked", "permission": permission["id"],
                 "reason": "The current contract does not depend on the current version of the linked decision."}
@@ -147,17 +140,8 @@ def inspect(project, directory, core, topic):
                     verification=permission["verification"], authority_limit=permission.get("authority_limit"),
                     evidence={"status": evidence["status"], "result": evidence["result"], "files": evidence["files"],
                               "artifact": {key: evidence["artifact"][key] for key in ("path", "sha256")}})
-    card["decisions"] = [decision_info(journal, dep["id"]) for dep in deps]
+    card["decisions"] = [next_step.decision_info(journal, dep["id"]) for dep in deps]
     return card
-
-
-def decision_info(journal, identifier):
-    record = journal.record(identifier)
-    fields = ("topic", "summary", "source", "reason", "scope", "authority_limit", "verification", "questions")
-    info = {"id": identifier, **{key: record[key] for key in fields if key in record}}
-    if identifier in journal.owner_evidence:
-        info["owner_evidence"] = journal.owner_evidence[identifier]
-    return info
 
 
 def run(args, project, directory, core):

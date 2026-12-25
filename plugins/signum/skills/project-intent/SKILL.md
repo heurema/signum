@@ -7,7 +7,12 @@ description: In opted-in Signum projects, answer what can happen next with scrip
 
 Use the user's project root. Resolve scripts beside this installed file. Reply in the user's language.
 
-For “what can we do next on this task?”, call `python3 -B scripts/signum.py --project ROOT next --query "distinctive topic words"` once. Pass the subject in the user's words. Omit the query when no subject was given. Use the returned contract, next action or reason to pause directly. If several contracts fit, ask which one. A request to change the agreed method still needs the owner's decision. This lookup does not start work or change the journal.
+Use focused CLI lookups for project memory. Keep raw journals and project-wide status, history or contract dumps out of the conversation, including parallel reads. Check code and tests directly.
+
+- For an agreed rule use `python3 -B scripts/recall.py --project ROOT --topic KEY` if known, otherwise `--query "distinctive words"`. Stop on a sufficient current match. If a preview needs detail, use its key directly. Consult the short index only when no relevant key surfaced.
+- For the next step or delivery readiness use `python3 -B scripts/signum.py --project ROOT next --query "subject words"`. Use the exact permission topic or just the subject. Omit the query when no subject was given. On a miss, locate the key with recall. For a relevant preview retry next with its exact key. Use `changed_decisions` for current terms and sources. Keep the reported block. Ask which contract only if several fit.
+
+Search results are leads. Only confirmed versions govern work. A request to change the agreed method still needs the owner's decision.
 
 Apply the project workflow when the root has its own `.signum/state.json` or its project instructions identify Signum. The core requires the local journal for writes. In other projects continue in ordinary chat. Only an explicit request to connect a project starts [project setup](../setup/SKILL.md). A parent project, another open chat or an installed language profile grants no opt-in.
 
@@ -54,10 +59,6 @@ Run `start ID --touch path` before editing; repeat `--touch` for additional inte
 ## Delivery investigations
 
 Use the current Desktop receipt when supplied. Otherwise run `scripts/resume_delivery.py --project ROOT --rehearse`. If several records match, ask which one. Use `--id` or an explicitly selected `--pair ID1 ID2` with the supplied IDs. For a trial result, state what verified in the disposable copy and what still requires the owner's decision. See [delivery](references/delivery.md) for recovery details.
-
-## “What did we agree?”
-
-Run `scripts/recall.py --project ROOT --query "distinctive words"` first. Answer from a current match. If unclear, use the topic index, then `--topic KEY`. Preserve version, authority and uncertainty. A read failure leaves the state unknown.
 
 ## A decision in conversation
 

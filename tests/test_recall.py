@@ -46,6 +46,31 @@ class RecallTest(unittest.TestCase):
         self.call("signum.py", "confirm", identifier)
         return identifier
 
+    def test_focused_read_preserves_owner_source_and_declared_dependencies(self):
+        decision = self.confirm(self.propose("labels", "Trim titles."))
+        versions = {"topic": "labels", "id": decision}
+        owner = {"kind": "permission", "owner_turn": "codex:turn:11111111-1111-4111-8111-111111111111"}
+        self.confirm(self.propose("export", "Export titles.", **owner, depends_on=[versions]))
+        self.confirm(self.propose("notes", "Write notes.", **owner, depends_on=[]))
+        self.confirm(self.propose("legacy", "Write examples.", **owner))
+        state = json.loads(self.state.read_text())
+        confirmation = next(event for event in state["events"]
+                            if event["id"] == decision and event["event"] == "confirmed")
+        confirmation["owner_evidence"] = "Owner reply 42\nUse this wording."
+        self.state.write_text(json.dumps(state))
+
+        def entry(topic):
+            return self.recall("--query", topic)["topics"][0]["entries"][0]
+
+        self.assertEqual(entry("labels")["owner_evidence"], confirmation["owner_evidence"])
+        self.assertEqual(entry("export")["depends_on"], [versions])
+        self.assertEqual(entry("notes")["depends_on"], [])
+        self.assertNotIn("depends_on", entry("legacy"))
+        for topic in self.recall()["topics"]:
+            for item in topic["entries"]:
+                self.assertNotIn("owner_evidence", item)
+                self.assertNotIn("depends_on", item)
+
     def test_empty_unknown_and_corrupt_have_distinct_results(self):
         self.assertEqual(self.recall(), {"result": "empty"})
         self.assertFalse(self.state.parent.exists())

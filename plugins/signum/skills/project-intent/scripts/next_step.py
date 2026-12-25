@@ -88,11 +88,33 @@ def started_step(project, permission, scope, start, deliveries, journal):
     return {"result": "register_evidence", "step": "Record the verified files and the existing check report."}
 
 
+def dependencies(permission):
+    refs = list(permission.get("depends_on", []))
+    if permission.get("basis") and permission["basis"] not in refs:
+        refs.append(permission["basis"])
+    return refs
+
+
+def decision_info(journal, identifier):
+    record = journal.record(identifier)
+    fields = ("topic", "summary", "source", "reason", "scope", "authority_limit", "verification", "questions")
+    info = {"id": identifier, **{key: record[key] for key in fields if key in record}}
+    if identifier in journal.owner_evidence:
+        info["owner_evidence"] = journal.owner_evidence[identifier]
+    return info
+
+
 def describe(project, journal, deliveries, card):
     identifier = card["id"]
     result = {"topic": card["topic"], "permission": identifier, "summary": card["summary"]}
     if identifier not in journal.accepted:
         return {**result, "result": "unconfirmed", "reason": "The proposed permission has no owner confirmation."}
+    refs = dependencies(card)
+    if card["state"] == "stale":
+        result["changed_decisions"] = [
+            decision_info(journal, journal.confirmed[ref["topic"]])
+            for ref in refs if journal.confirmed[ref["topic"]] != ref["id"]
+        ]
     latest = deliveries.latest_version.get(identifier)
     decision = deliveries.decisions.get(latest)
     start = deliveries.open_start(identifier)
@@ -121,12 +143,9 @@ def describe(project, journal, deliveries, card):
         result.update(scope=scope, verification=permission["verification"])
         if permission.get("authority_limit"):
             result["authority_limit"] = permission["authority_limit"]
-        dependencies = list(permission.get("depends_on", []))
-        if permission.get("basis") and permission["basis"] not in dependencies:
-            dependencies.append(permission["basis"])
-        if dependencies:
+        if refs:
             result["decisions"] = [{"topic": item["topic"], "id": item["id"], "summary": journal.record(item["id"])["summary"]}
-                                   for item in dependencies]
+                                   for item in refs]
         checks = [entry for entry in journal.contract(card["topic"]).get("related_checks", []) if entry["relation"] == "current"]
         if checks:
             result["recorded_observations"] = [{"topic": item["topic"], "observation": item["observation"]} for item in checks]

@@ -24,7 +24,7 @@ QUERY_STOP_WORDS = frozenset("""
 """.split())
 DETAIL_FIELDS = (
     "id", "kind", "state", "summary", "source", "scope", "authority_limit", "verification", "questions",
-    "basis", "replaces", "issues",
+    "basis", "depends_on", "owner_evidence", "replaces", "issues",
 )
 SEARCH_FIELDS = ("summary", "scope", "authority_limit", "verification", "questions")
 
@@ -71,7 +71,8 @@ def topic_view(journal, topic, entries, historical, *, detailed):
     view = {"topic": topic}
     if detailed:
         view["entries"] = [
-            {field: entry[field] for field in DETAIL_FIELDS if entry.get(field)}
+            {field: entry[field] for field in DETAIL_FIELDS
+             if field in entry and (entry[field] or field == "depends_on")}
             for entry in entries
         ]
         contract = journal.contract(topic)

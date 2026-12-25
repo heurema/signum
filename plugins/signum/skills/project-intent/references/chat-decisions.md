@@ -4,7 +4,7 @@ These commands are for the agent in a project with its own Signum journal. Resol
 
 ### Before recommending an approach
 
-Identify the requested outcome and the current stage before suggesting how to build it. When the boundary is missing from the conversation or could have changed, read it from the project journal with `scripts/recall.py --project ROOT --query "distinctive words"`. If the match is unclear, omit `--query` to find the relevant topic, then read it with `--topic KEY`. Use the current entry and its scope. A withdrawn draft, a pending option or an implementation choice for another task cannot extend it.
+Identify the requested outcome and the current stage before suggesting how to build it. When the boundary is missing or could have changed, use `scripts/recall.py --project ROOT --topic KEY` for a known topic or `--query "distinctive words"` to find one. Follow a relevant preview by key. A read failure leaves the state unknown. Use the current entry and its scope. A withdrawn draft, a pending option or an implementation choice for another task cannot extend it.
 
 If the outcome fits the current stage, answer within it. An ambiguous verb such as “open” or “run” does not itself request a new interface. When comparing architectures, first recover the earlier direction from the relevant project document or discussion. Follow its source link with the host's chat reader when available. Distinguish the owner's words from the agent's suggestions. If the source is unavailable, say which part is unknown. Ask only if it affects the requested answer.
 
